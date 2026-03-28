@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SimTrib — Simulador Tributário</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0f1a;--card:#1a1e2e;--border:#252840;--b2:#1e2236;
+  --acc:#6c63ff;--a2:#00d4aa;--danger:#ff4d6d;--warn:#ffb347;
+  --text:#e8eaf6;--muted:#7b7f9e;--green:#00d4aa;--r:12px;
+  --sh:0 2px 20px rgba(0,0,0,.45);
+}
+html,body{overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;line-height:1.55}
+
+/* ── HEADER ── */
+.hdr{background:linear-gradient(135deg,#121522 0%,#1a1030 100%);border-bottom:1px solid var(--border);padding:32px 20px 26px}
+.hdr-in{max-width:1080px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bico{width:36px;height:36px;min-width:36px;background:linear-gradient(135deg,var(--acc),var(--a2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem}
+.bnm{font-size:1.4rem;font-weight:800;background:linear-gradient(90deg,var(--acc),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.bdg{display:inline-flex;align-items:center;background:rgba(108,99,255,.15);border:1px solid rgba(108,99,255,.4);color:var(--acc);padding:3px 11px;border-radius:20px;font-size:.7rem;font-weight:600;letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px}
+.hdr h1{font-size:clamp(1.1rem,3vw,1.8rem);font-weight:700;margin-bottom:4px}
+.hdr p{color:var(--muted);font-size:clamp(.78rem,1.8vw,.9rem);max-width:580px}
+
+/* ── WRAP ── */
+.wrap{max-width:1080px;margin:0 auto;padding:20px 14px 56px;width:100%}
+
+/* ── GRID ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px}
+@media(max-width:680px){.g2,.g3{grid-template-columns:1fr}}
+
+/* ── BLOCK ── */
+.blk{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;box-shadow:var(--sh);margin-bottom:13px;width:100%}
+.blk:focus-within{box-shadow:var(--sh),0 0 0 1px rgba(108,99,255,.15)}
+.bttl{display:flex;align-items:center;gap:8px;font-size:.73rem;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.9px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.bicosm{width:22px;height:22px;min-width:22px;background:rgba(108,99,255,.15);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.78rem}
+
+/* ── FIELDS ── */
+.fld{margin-bottom:11px}
+.fld:last-child{margin-bottom:0}
+label{display:block;font-size:.77rem;color:var(--muted);margin-bottom:4px;font-weight:500}
+input[type=text],select{
+  width:100%;background:#0b0d17;border:1px solid var(--border);border-radius:8px;
+  color:var(--text);padding:9px 12px;font-size:.9rem;outline:none;
+  transition:border .18s,box-shadow .18s;-webkit-appearance:none;appearance:none
+}
+input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(108,99,255,.16)}
+input.err{border-color:var(--danger)!important;box-shadow:0 0 0 2px rgba(255,77,109,.12)!important}
+.errmsg{color:var(--danger);font-size:.71rem;margin-top:3px;min-height:12px}
+.hint{font-size:.71rem;color:var(--muted);margin-top:3px}
+select option{background:#1a1e2e}
+
+/* ── TOGGLE ── */
+.tog-row{display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;padding:6px 0}
+.tog{position:relative;width:38px;height:21px;min-width:38px}
+.tog input{opacity:0;width:0;height:0;position:absolute}
+.ts{position:absolute;inset:0;background:#252840;border-radius:11px;transition:.22s}
+.ts:before{content:'';position:absolute;width:15px;height:15px;left:3px;top:3px;background:var(--muted);border-radius:50%;transition:.22s}
+.tog input:checked+.ts{background:var(--acc)}
+.tog input:checked+.ts:before{transform:translateX(17px);background:#fff}
+.tlbl{font-size:.84rem;color:var(--text)}
+
+/* ── PILLS ── */
+.pills{display:flex;gap:5px;flex-wrap:wrap}
+.pills input{display:none}
+.pills label{cursor:pointer;padding:6px 12px;border:1px solid var(--border);border-radius:7px;font-size:.79rem;color:var(--muted);transition:.18s;white-space:nowrap}
+.pills input:checked+label{border-color:var(--acc);color:var(--acc);background:rgba(108,99,255,.1)}
+
+/* ── ANEXO BUTTONS ── */
+.axb{display:flex;gap:5px;flex-wrap:wrap}
+.axb button{padding:6px 12px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;font-size:.79rem;transition:.18s;white-space:nowrap}
+.axb button.act{border-color:var(--acc);color:var(--acc);background:rgba(108,99,255,.1)}
+
+/* ── MESES ── */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:8px;margin-top:9px}
+@media(max-width:480px){.mgrid{grid-template-columns:1fr 1fr}}
+
+/* ── INFO BOXES ── */
+.ibox{background:rgba(108,99,255,.06);border:1px solid rgba(108,99,255,.12);border-radius:8px;padding:9px 12px;font-size:.79rem;color:var(--muted)}
+.ibox strong{color:var(--acc)}
+.ibox.g{background:rgba(0,212,170,.06);border-color:rgba(0,212,170,.14)}
+.ibox.g strong{color:var(--a2)}
+.ibox.y{background:rgba(255,179,71,.06);border-color:rgba(255,179,71,.22);color:var(--warn)}
+
+/* ── INLINE WARN ── */
+.iwarn{background:rgba(255,179,71,.07);border:1px solid rgba(255,179,71,.22);border-radius:7px;padding:7px 11px;font-size:.73rem;color:var(--warn);margin-top:7px;display:none}
+
+/* ── SPINNER ── */
+.sp{display:none;align-items:center;gap:8px;color:var(--muted);font-size:.8rem;padding:5px 0;margin-bottom:3px}
+.sp.on{display:flex}
+.spn{width:12px;height:12px;border:2px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── PLACEHOLDER ── */
+.ph{text-align:center;padding:42px 20px;color:var(--muted);font-size:.87rem}
+.ph svg{opacity:.17;margin-bottom:9px;display:block;margin-inline:auto}
+
+/* ── RESULT FADE ── */
+#resc{transition:opacity .28s}
+#resc.fd{opacity:0}
+
+/* ── SAVE BANNER ── */
+.sv{background:linear-gradient(90deg,rgba(0,212,170,.08),rgba(108,99,255,.08));border:1px solid rgba(0,212,170,.27);border-radius:var(--r);padding:18px;text-align:center;margin-bottom:14px}
+.sv-lbl{font-size:.76rem;color:var(--muted);margin-bottom:2px}
+.sv-reg{font-size:.97rem;font-weight:700;margin-bottom:5px}
+.sv-big{font-size:1.85rem;font-weight:800;color:var(--green);letter-spacing:-.5px}
+.sv-sub{font-size:.76rem;color:var(--muted);margin-top:2px}
+.sv-pills{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:7px}
+.pill{display:inline-flex;align-items:center;border-radius:20px;padding:3px 11px;font-size:.72rem;font-weight:600}
+.pg{background:rgba(0,212,170,.1);border:1px solid rgba(0,212,170,.24);color:var(--green)}
+.pa{background:rgba(108,99,255,.12);border:1px solid rgba(108,99,255,.24);color:var(--acc)}
+.py{background:rgba(255,179,71,.1);border:1px solid rgba(255,179,71,.22);color:var(--warn)}
+
+/* ── RES CARDS ── */
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:13px}
+@media(max-width:520px){.rgrid{grid-template-columns:1fr}}
+.rc{border:2px solid var(--border);border-radius:var(--r);padding:16px;position:relative;transition:border-color .28s,background .28s,opacity .28s}
+.rc.win{border-color:var(--green);background:rgba(0,212,170,.04)}
+.rc.lose{opacity:.55}
+.wbdg{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--green);color:#000;font-size:.64rem;font-weight:800;padding:2px 10px;border-radius:20px;white-space:nowrap;letter-spacing:.3px}
+.rcnm{font-size:.93rem;font-weight:700;text-align:center;margin-bottom:11px}
+.rcr{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--b2)}
+.rcr:last-child{border-bottom:none}
+.rclbl{font-size:.73rem;color:var(--muted)}
+.rcv{font-size:.89rem;font-weight:700}
+.rcv.big{font-size:1.18rem;color:var(--green)}
+.apill{background:rgba(108,99,255,.12);color:var(--acc);border-radius:20px;padding:2px 9px;font-size:.72rem;font-weight:600}
+
+/* ── BREAKDOWN ── */
+.tbk{margin-top:8px;border-top:1px solid var(--b2);padding-top:6px}
+.tbkr{display:flex;justify-content:space-between;font-size:.72rem;padding:2px 0;color:var(--muted)}
+.tbkr span:last-child{color:var(--text);font-weight:600}
+.tbkr.adj{color:var(--a2)}
+.tbkr.adj span:last-child{color:var(--a2)}
+
+/* ── CARGA TOTAL ── */
+.ctot{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:13px}
+@media(max-width:520px){.ctot{grid-template-columns:1fr}}
+.ctot .ibox{display:grid;grid-template-columns:1fr auto;gap:3px 11px;font-size:.78rem;align-content:start}
+
+/* ── INSIGHTS ── */
+.ins-wrap{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.ins{background:rgba(108,99,255,.07);border-left:3px solid var(--acc);border-radius:0 8px 8px 0;padding:8px 12px;font-size:.81rem;line-height:1.5}
+
+/* ── DETAILS ── */
+.det-btn{width:100%;background:transparent;border:1px solid var(--border);color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:.79rem;text-align:left;transition:.18s;margin-bottom:5px}
+.det-btn:hover{border-color:var(--acc);color:var(--acc)}
+.det-body{display:none;background:#0b0d17;border-radius:8px;padding:14px;font-size:.76rem;color:var(--muted);line-height:1.9}
+.det-body.open{display:block}
+.det-body h4{color:var(--acc);margin:10px 0 4px;font-size:.72rem;text-transform:uppercase;letter-spacing:.7px}
+.dl{display:grid;grid-template-columns:1fr auto;gap:1px 13px}
+.dl span:nth-child(even){text-align:right;color:var(--text);font-weight:600}
+.dl .dladj{color:var(--a2)!important}
+
+/* ── FOOTER ALERT ── */
+.falert{background:rgba(255,179,71,.06);border:1px solid rgba(255,179,71,.26);border-radius:8px;padding:10px 13px;font-size:.76rem;color:var(--warn);display:flex;gap:8px;align-items:flex-start;margin-top:14px}
+.falert svg{flex-shrink:0;margin-top:1px}
+
+.hidden{display:none!important}
+footer{text-align:center;padding:18px;color:var(--muted);font-size:.71rem;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-in">
+    <div class="brand"><div class="bico">📊</div><span class="bnm">SimTrib</span></div>
+    <div class="bdg">✦ Análise Profissional</div>
+    <div style="font-size:.72rem;color:var(--muted);margin-bottom:6px">Produzido por <strong style="color:var(--text)">Kelvin Teles</strong></div>
+    <h1>Simule e compare regimes tributários com precisão</h1>
+    <p>Análise entre Simples Nacional e Lucro Presumido com base em faturamento, impostos e encargos reais</p>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ══ 1. EMPRESA & FATURAMENTO ══ -->
+<div class="blk">
+  <div class="bttl"><div class="bicosm">🏢</div>Empresa &amp; Faturamento</div>
+  <div class="g2">
+    <div class="fld">
+      <label>Tipo de atividade</label>
+      <select id="tipo" onchange="onTipo()">
+        <option value="servico">Prestação de Serviços</option>
+        <option value="comercio">Comércio</option>
+        <option value="industria">Indústria</option>
+      </select>
+    </div>
+    <div class="fld">
+      <label>Período de exibição</label>
+      <div class="pills">
+        <input type="radio" name="per" id="pmen" value="1" checked><label for="pmen">Mensal</label>
+        <input type="radio" name="per" id="panu" value="12"><label for="panu">Anual</label>
+      </div>
+    </div>
+  </div>
+  <div class="iwarn" id="tip-aviso" style="display:block;margin-bottom:10px">
+    ℹ️ Caso a empresa possua mais de uma atividade, os valores podem variar. Consulte um contador.
+  </div>
+  <div class="g2">
+    <div class="fld">
+      <label>Faturamento mensal (R$)</label>
+      <input type="text" id="fat" placeholder="150.000,00"
+        oninput="numOnly(this)" onblur="applyFmt(this,'brl');sc()"/>
+      <div class="errmsg" id="fat-err"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:flex-end">
+      <div class="ibox">RBT12: <strong id="rbt12d">—</strong></div>
+    </div>
+  </div>
+  <div class="tog-row" onclick="toggleVaria()">
+    <label class="tog"><input type="checkbox" id="chkv"><span class="ts"></span></label>
+    <span class="tlbl">Faturamento varia ao longo do ano</span>
+  </div>
+  <div id="meses-sec" class="hidden">
+    <div class="hint" style="margin-bottom:7px">📅 Informe os últimos 12 meses</div>
+    <div class="mgrid" id="mgrid"></div>
+    <div class="ibox" style="margin-top:9px;font-size:.78rem">Total anual informado: <strong id="total-meses">R$ 0,00</strong></div>
+  </div>
+</div>
+
+<!-- ══ 2. SIMPLES NACIONAL ══ -->
+<div class="blk">
+  <div class="bttl"><div class="bicosm">🟢</div>Simples Nacional</div>
+  <div class="fld">
+    <label>Anexo de atividade</label>
+    <div class="axb" id="axb">
+      <button onclick="setAnexo(1)" class="act">Anexo I</button>
+      <button onclick="setAnexo(2)">Anexo II</button>
+      <button onclick="setAnexo(3)">Anexo III</button>
+      <button onclick="setAnexo(4)">Anexo IV</button>
+      <button onclick="setAnexo(5)">Anexo V</button>
+    </div>
+  </div>
+  <div id="ax-hint" class="hint" style="margin-top:-4px;margin-bottom:8px"></div>
+  <div id="frsec" class="hidden">
+    <div class="g2" style="margin-top:10px">
+      <div class="fld">
+        <label>Folha de pagamento mensal (R$)</label>
+        <input type="text" id="folha-fr" placeholder="0,00"
+          oninput="numOnly(this)" onblur="applyFmt(this,'brl');sc()"/>
+        <div class="hint">Sistema calcula o anual automaticamente · Informe 0 se não tiver</div>
+      </div>
+      <div style="display:flex;align-items:flex-end;padding-bottom:11px">
+        <div class="ibox g" id="frbox" style="display:none;width:100%">
+          Fator R: <strong id="frval">—</strong><br>
+          <span id="frmsg" style="font-size:.7rem;color:var(--muted)"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 3. BENEFÍCIOS FISCAIS ══ -->
+<div class="blk">
+  <div class="bttl"><div class="bicosm">🎯</div>Benefícios Fiscais</div>
+  <div class="tog-row" onclick="toggleBenef()">
+    <label class="tog"><input type="checkbox" id="chk-benef"><span class="ts"></span></label>
+    <span class="tlbl">Empresa possui benefícios fiscais (ICMS‑ST / PIS‑COFINS monofásico)</span>
+  </div>
+  <div id="benef-sec" class="hidden" style="margin-top:10px">
+    <div class="g2">
+      <div class="fld">
+        <label>% do faturamento sujeito a ICMS‑ST</label>
+        <input type="text" id="icms-st" placeholder="0"
+          oninput="numOnly(this)" onblur="applyFmt(this,'pct');sc()"/>
+        <div class="hint">Parcela do faturamento com ICMS recolhido antecipadamente</div>
+      </div>
+      <div class="fld">
+        <label>% do faturamento sujeito a PIS/COFINS monofásico</label>
+        <input type="text" id="pis-mono" placeholder="0"
+          oninput="numOnly(this)" onblur="applyFmt(this,'pct');sc()"/>
+        <div class="hint">Parcela com PIS/COFINS já recolhido na origem</div>
+      </div>
+    </div>
+    <div class="ibox y" style="margin-top:6px">⚠️ Os ajustes são estimativas baseadas na composição da alíquota do Simples Nacional.</div>
+  </div>
+</div>
+
+<!-- ══ 4. LUCRO PRESUMIDO & IMPOSTOS ══ -->
+<div class="blk">
+  <div class="bttl"><div class="bicosm">🔵</div>Lucro Presumido &amp; Impostos</div>
+  <div class="g2">
+    <div class="fld">
+      <label>Base de presunção</label>
+      <div class="pills">
+        <input type="radio" name="pres" id="p8" value="8" checked><label for="p8">8%</label>
+        <input type="radio" name="pres" id="p16" value="16"><label for="p16">16%</label>
+        <input type="radio" name="pres" id="p32" value="32"><label for="p32">32%</label>
+      </div>
+    </div>
+    <div></div>
+  </div>
+  <div id="iss-sec" class="g2" style="margin-top:4px">
+    <div class="fld">
+      <label>Alíquota ISS (%)</label>
+      <input type="text" id="iss" placeholder="5"
+        oninput="numOnly(this)" onblur="applyFmt(this,'pct');sc()"/>
+    </div>
+    <div></div>
+  </div>
+  <div id="icms-sec" class="hidden g2" style="margin-top:4px">
+    <div class="fld">
+      <label>Alíquota ICMS (%)</label>
+      <input type="text" id="icms" placeholder="12"
+        oninput="numOnly(this)" onblur="applyFmt(this,'pct');sc()"/>
+      <div class="errmsg" id="icms-err"></div>
+    </div>
+    <div class="fld">
+      <label>Crédito mensal de ICMS (R$)</label>
+      <input type="text" id="icms-cred" placeholder="0,00"
+        oninput="numOnly(this)" onblur="applyFmt(this,'brl');sc()"/>
+      <div class="hint">Subtraído do ICMS — somente LP</div>
+    </div>
+  </div>
+  <div id="icms-warn" class="iwarn">⚠️ Alíquota de ICMS acima de 20% — verifique se está correto.</div>
+  <div id="ipi-sec" class="hidden" style="margin-top:10px">
+    <div class="g2">
+      <div class="fld">
+        <label>Alíquota IPI (%)</label>
+        <input type="text" id="ipi" placeholder="0"
+          oninput="numOnly(this)" onblur="applyFmt(this,'pct');sc()"/>
+      </div>
+      <div class="fld" style="display:flex;align-items:flex-end;padding-bottom:11px">
+        <div class="tog-row" onclick="document.getElementById('chk-ipi-r').checked=!document.getElementById('chk-ipi-r').checked;sc()">
+          <label class="tog"><input type="checkbox" id="chk-ipi-r"><span class="ts"></span></label>
+          <span class="tlbl" style="font-size:.8rem">IPI recuperável?</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 5. FOLHA ══ -->
+<div class="blk">
+  <div class="bttl"><div class="bicosm">👥</div>Folha &amp; Encargos</div>
+  <div class="g2">
+    <div class="fld">
+      <label>Folha funcionários — mensal (R$)</label>
+      <input type="text" id="fol" placeholder="0,00"
+        oninput="numOnly(this)" onblur="applyFmt(this,'brl');sc()"/>
+    </div>
+    <div class="fld">
+      <label>Pró-labore mensal (R$)</label>
+      <input type="text" id="pl" placeholder="0,00"
+        oninput="numOnly(this)" onblur="applyFmt(this,'brl');sc()"/>
+      <div class="hint">IRRF isento até R$ 5.000</div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="fld">
+      <label>RAT (%) <span style="color:var(--muted);font-size:.69rem">padrão 1%</span></label>
+      <input type="text" id="rat" placeholder="1"
+        oninput="numOnly(this)" onblur="applyFmt(this,'pct');sc()"/>
+    </div>
+    <div class="fld">
+      <label>Terceiros (%) <span style="color:var(--muted);font-size:.69rem">padrão 5,8%</span></label>
+      <input type="text" id="terc" placeholder="5,8"
+        oninput="numOnly(this)" onblur="applyFmt(this,'pct');sc()"/>
+    </div>
+  </div>
+  <div id="fol-warn" class="iwarn">⚠️ Folha acima de 80% do faturamento — verifique o valor.</div>
+  <div id="enc-prev" style="display:none;margin-top:7px" class="ibox">
+    Encargos: <strong id="enc-tot-p">—</strong>/mês &nbsp;·&nbsp;
+    <span id="enc-det-p" style="font-size:.7rem"></span>
+  </div>
+</div>
+
+<!-- SPINNER -->
+<div class="sp" id="sp"><div class="spn"></div>Calculando...</div>
+
+<!-- ══ 6. RESULTADO ══ -->
+<div id="res-sec">
+  <div class="ph" id="ph">
+    <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+    Preencha o faturamento para iniciar a análise
+  </div>
+
+  <div id="resc" class="hidden">
+    <div class="bttl" style="margin-bottom:11px"><div class="bicosm" style="background:rgba(0,212,170,.12)">📈</div>Resultado da Análise</div>
+
+    <!-- BANNER -->
+    <div class="sv">
+      <div class="sv-lbl">Melhor opção</div>
+      <div class="sv-reg" id="sv-reg">—</div>
+      <div class="sv-big" id="sv-big">R$ 0</div>
+      <div class="sv-sub" id="sv-sub">Economia estimada</div>
+      <div class="sv-pills">
+        <span class="pill pg" id="pill-men">—</span>
+        <span class="pill pa" id="pill-pct">—</span>
+        <span class="pill pa" id="pill-base">—</span>
+      </div>
+    </div>
+
+    <!-- CARDS -->
+    <div class="rgrid">
+      <div class="rc" id="card-s">
+        <div class="rcnm">🟢 Simples Nacional</div>
+        <div class="rcr"><span class="rclbl">Imposto mensal</span><span class="rcv big" id="s-men">—</span></div>
+        <div class="rcr"><span class="rclbl">Imposto anual</span><span class="rcv" id="s-anu">—</span></div>
+        <div class="rcr"><span class="rclbl">Alíquota efetiva</span><span class="apill" id="s-aliq">—</span></div>
+        <div class="rcr"><span class="rclbl">% sobre faturamento</span><span class="rcv" id="s-pct">—</span></div>
+        <div class="tbk" id="s-tbk"></div>
+      </div>
+      <div class="rc" id="card-lp">
+        <div class="rcnm">🔵 Lucro Presumido</div>
+        <div class="rcr"><span class="rclbl">Imposto mensal</span><span class="rcv big" id="lp-men">—</span></div>
+        <div class="rcr"><span class="rclbl">Imposto anual</span><span class="rcv" id="lp-anu">—</span></div>
+        <div class="rcr"><span class="rclbl">Alíquota efetiva</span><span class="apill" id="lp-aliq">—</span></div>
+        <div class="rcr"><span class="rclbl">% sobre faturamento</span><span class="rcv" id="lp-pct">—</span></div>
+        <div class="tbk" id="lp-tbk"></div>
+      </div>
+    </div>
+
+    <!-- CARGA TOTAL -->
+    <div class="ctot" id="ctot-block" style="display:none">
+      <div class="ibox" style="display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:.77rem">
+        <span style="color:var(--muted)">Simples + encargos/mês</span><span style="font-weight:700" id="st-men">—</span>
+        <span style="color:var(--muted)">LP + encargos/mês</span><span style="font-weight:700" id="lt-men">—</span>
+        <span style="color:var(--muted)">Simples + encargos/ano</span><span style="font-weight:700" id="st-anu">—</span>
+        <span style="color:var(--muted)">LP + encargos/ano</span><span style="font-weight:700" id="lt-anu">—</span>
+      </div>
+      <div class="ibox g" style="display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:.77rem">
+        <span style="color:var(--muted)">Economia real/mês</span><span style="font-weight:700;color:var(--green)" id="eco-men">—</span>
+        <span style="color:var(--muted)">Economia real/ano</span><span style="font-weight:700;color:var(--green)" id="eco-anu">—</span>
+        <span style="color:var(--muted)">Encargos/mês</span><span style="font-weight:700" id="enc-men">—</span>
+        <span style="color:var(--muted)">Encargos/ano</span><span style="font-weight:700" id="enc-anu">—</span>
+      </div>
+    </div>
+
+    <!-- INSIGHTS -->
+    <div class="ins-wrap" id="ins-wrap"></div>
+
+    <!-- DETALHES -->
+    <button class="det-btn" onclick="document.getElementById('det').classList.toggle('open')">🔍 Ver memória de cálculo completa ▾</button>
+    <div class="det-body" id="det">
+      <h4>Simples Nacional</h4><div class="dl" id="det-s"></div>
+      <h4>Benefícios Fiscais — Ajuste Simples</h4><div class="dl" id="det-benef"></div>
+      <h4>Lucro Presumido</h4><div class="dl" id="det-lp"></div>
+      <h4>Encargos sobre Folha</h4><div class="dl" id="det-enc"></div>
+    </div>
+
+    <div class="falert">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Este cálculo é uma estimativa educacional e não substitui a análise de um contador profissional.
+    </div>
+  </div>
+</div>
+
+</div>
+<footer>SimTrib © 2025 — Ferramenta educacional. Baseado na legislação vigente do Simples Nacional e Lucro Presumido.<br>
+<span style="margin-top:5px;display:inline-block">Produzido por <strong style="color:var(--text)">Kelvin Teles</strong> · <a href="mailto:Kelvint.fiscal@gmail.com" style="color:var(--acc);text-decoration:none">Kelvint.fiscal@gmail.com</a></span>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════
+// CONSTANTES
+// ═══════════════════════════════════════════
+const LIM_SIMPLES = 4800000;
+const LIM_SUB     = 3600000;
+const ALERT_LIM   = LIM_SIMPLES * 0.85; // 4.080.000
+const ALERT_SUB   = LIM_SUB    * 0.85; // 3.060.000
+
+const TAB = {
+  1:[{t:180000,a:.04,d:0},{t:360000,a:.073,d:5940},{t:720000,a:.095,d:13860},{t:1800000,a:.107,d:22500},{t:3600000,a:.143,d:87300},{t:4800000,a:.19,d:378000}],
+  2:[{t:180000,a:.045,d:0},{t:360000,a:.078,d:5940},{t:720000,a:.1,d:13860},{t:1800000,a:.112,d:22500},{t:3600000,a:.147,d:85500},{t:4800000,a:.3,d:720000}],
+  3:[{t:180000,a:.06,d:0},{t:360000,a:.112,d:9360},{t:720000,a:.135,d:17640},{t:1800000,a:.16,d:35640},{t:3600000,a:.21,d:125640},{t:4800000,a:.33,d:648000}],
+  4:[{t:180000,a:.045,d:0},{t:360000,a:.09,d:8100},{t:720000,a:.102,d:12420},{t:1800000,a:.14,d:39780},{t:3600000,a:.22,d:183780},{t:4800000,a:.33,d:828000}],
+  5:[{t:180000,a:.155,d:0},{t:360000,a:.18,d:4500},{t:720000,a:.195,d:9900},{t:1800000,a:.205,d:17100},{t:3600000,a:.23,d:62100},{t:4800000,a:.305,d:540000}]
+};
+const AMIN = {1:.04, 2:.045, 3:.06, 4:.045, 5:.155};
+
+// Fração aproximada de ICMS/ISS dentro da alíquota — por faixa de cada anexo
+const COMP_ICMS_ISS = {
+  1:[.34,.34,.34,.335,.335,.335],
+  2:[.3175,.3175,.3175,.315,.315,.315],
+  3:[.335,.335,.335,.335,.335,.335],
+  4:[0,0,0,0,0,0],
+  5:[0,0,0,0,0,0]
+};
+const PIS_COF_PCT = {1:.0874, 2:.0875, 3:.0938, 4:.1422, 5:.1419};
+
+const TIPO_ANEXO = {servico:3, comercio:1, industria:2};
+const TIPO_HINT  = {
+  servico:'Serviços geralmente se enquadram nos Anexos III, IV ou V.',
+  comercio:'Comércio geralmente se enquadra no Anexo I.',
+  industria:'Indústria geralmente se enquadra no Anexo II.'
+};
+const MESES_NM = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const ANEXO_NOME = ['I','II','III','IV','V'];
+
+let anexo = 1, timer = null;
+
+// ═══════════════════════════════════════════
+// FORMATAÇÃO
+// ═══════════════════════════════════════════
+function numOnly(el){
+  const c = el.selectionStart, old = el.value;
+  el.value = old.replace(/[^\d.,]/g,'');
+  const d = old.length - el.value.length;
+  try{ el.setSelectionRange(Math.max(0,c-d), Math.max(0,c-d)); }catch(e){}
+}
+function readRaw(id){
+  const el = typeof id==='string' ? document.getElementById(id) : id;
+  if(!el) return 0;
+  const s = el.value.replace(/[R$\s%]/g,'').trim();
+  if(!s) return 0;
+  if(s.includes(',') && s.includes('.')){
+    const n = parseFloat(s.replace(/\./g,'').replace(',','.'));
+    return isNaN(n)?0:n;
+  }
+  if(s.includes(',') && !s.includes('.')){
+    const n = parseFloat(s.replace(',','.'));
+    return isNaN(n)?0:n;
+  }
+  const n = parseFloat(s);
+  return isNaN(n)?0:n;
+}
+function brl(n){ return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2}); }
+function p2(n,d=2){ return (n*100).toFixed(d)+'%'; }
+function applyFmt(el,mode){
+  const v = readRaw(el);
+  el.value = v===0 ? '' : mode==='brl' ? brl(v) : v.toFixed(2).replace('.',',')+'%';
+}
+const g  = id => document.getElementById(id);
+const gv = id => readRaw(id);
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded',()=>{
+  buildMeses();
+  g('fat').value  = '150.000,00';
+  g('iss').value  = '5,00%';
+  g('rat').value  = '1,00%';
+  g('terc').value = '5,80%';
+  setAnexo(TIPO_ANEXO['servico']);
+  document.querySelectorAll('input[name=pres],input[name=per]').forEach(r=>r.addEventListener('change',sc));
+  sc();
+});
+
+function buildMeses(){
+  g('mgrid').innerHTML = MESES_NM.map((m,i)=>`
+    <div class="fld">
+      <label>${m}</label>
+      <input type="text" id="m${i}" placeholder="0,00"
+        oninput="numOnly(this);updTotalMeses()" onblur="applyFmt(this,'brl');sc()"/>
+    </div>`).join('');
+}
+function updTotalMeses(){
+  let s=0; for(let i=0;i<12;i++) s+=gv('m'+i);
+  g('total-meses').textContent = brl(s);
+}
+
+// ═══════════════════════════════════════════
+// CONTROLES UI
+// ═══════════════════════════════════════════
+function toggleVaria(){
+  const on = g('chkv').checked = !g('chkv').checked;
+  g('meses-sec').classList.toggle('hidden',!on);
+  g('fat').disabled = on;
+  g('fat').style.opacity = on ? '.4' : '1';
+  sc();
+}
+function toggleBenef(){
+  const on = g('chk-benef').checked = !g('chk-benef').checked;
+  g('benef-sec').classList.toggle('hidden',!on);
+  sc();
+}
+function onTipo(){
+  const t = g('tipo').value;
+  g('iss-sec').classList.toggle('hidden', t!=='servico');
+  g('icms-sec').classList.toggle('hidden', t==='servico');
+  g('ipi-sec').classList.toggle('hidden', t!=='industria');
+  g('ax-hint').textContent = TIPO_HINT[t];
+  setAnexo(TIPO_ANEXO[t]);
+}
+function setAnexo(n){
+  anexo = n;
+  g('axb').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('act',i===n-1));
+  g('frsec').classList.toggle('hidden', n!==5);
+  sc();
+}
+
+// ═══════════════════════════════════════════
+// DEBOUNCE
+// ═══════════════════════════════════════════
+function sc(){
+  clearTimeout(timer);
+  g('sp').classList.add('on');
+  timer = setTimeout(()=>{ g('sp').classList.remove('on'); calc(); }, 400);
+}
+
+// ═══════════════════════════════════════════
+// VALIDAÇÃO
+// ═══════════════════════════════════════════
+function validate(){
+  let ok = true;
+  if(!g('chkv').checked){
+    const v = gv('fat');
+    if(v<=0){ g('fat').classList.add('err'); g('fat-err').textContent='Informe faturamento maior que zero'; ok=false; }
+    else    { g('fat').classList.remove('err'); g('fat-err').textContent=''; }
+  } else { g('fat').classList.remove('err'); g('fat-err').textContent=''; }
+  const t = g('tipo').value;
+  if(t!=='servico'){
+    const v = gv('icms');
+    if(v<0||v>100){ g('icms').classList.add('err'); g('icms-err').textContent='ICMS entre 0% e 100%'; ok=false; }
+    else           { g('icms').classList.remove('err'); g('icms-err').textContent=''; }
+  }
+  return ok;
+}
+
+// ═══════════════════════════════════════════
+// CÁLCULOS
+// ═══════════════════════════════════════════
+function getRBT12(fatMes){
+  if(g('chkv').checked){ let s=0; for(let i=0;i<12;i++) s+=gv('m'+i); return s; }
+  return fatMes*12;
+}
+
+function calcSimples(rbt12, fatMes, anx, tipo, issA, icmsA){
+  if(rbt12 > LIM_SIMPLES) return { erro:'acima_limite' };
+  const tab = TAB[anx];
+  let f = tab[tab.length-1], fi = tab.length-1;
+  for(let i=0;i<tab.length;i++){ if(rbt12<=tab[i].t){ f=tab[i]; fi=i; break; } }
+  let ae = ((rbt12*f.a)-f.d)/rbt12;
+  const mn = AMIN[anx], aj = ae<mn;
+  if(aj) ae = mn;
+
+  const sublimite = rbt12 > LIM_SUB;
+  let impBase = fatMes*ae, impSemTribOp = impBase, tribOp = 0, tribOpLabel = '';
+
+  if(sublimite){
+    const fracOp    = COMP_ICMS_ISS[anx][fi] || 0;
+    const aeSemOp   = ae*(1-fracOp);
+    impSemTribOp    = fatMes*aeSemOp;
+    if(tipo==='servico'){
+      tribOp      = fatMes*issA;
+      tribOpLabel = `ISS (${(issA*100).toFixed(2)}%) por fora`;
+    } else {
+      tribOp      = Math.max(0, fatMes*icmsA);
+      tribOpLabel = `ICMS (${(icmsA*100).toFixed(2)}%) por fora`;
+    }
+    impBase = impSemTribOp + tribOp;
+  }
+
+  return { ae, imp:impBase, impSemTribOp, tribOp, tribOpLabel, sublimite,
+           faixa:fi+1, aN:f.a, ded:f.d, aj };
+}
+
+function ajusteSimples(imp, ae, anx, icmsSTPct, pisMono){
+  const icmsFrac = COMP_ICMS_ISS[anx][0] || 0;
+  const pisFrac  = PIS_COF_PCT[anx]       || 0;
+  const redICMS  = imp * icmsFrac * (icmsSTPct/100);
+  const redPIS   = imp * pisFrac  * (pisMono/100);
+  const red      = redICMS + redPIS;
+  return { impAdj:Math.max(0,imp-red), red, redICMS, redPIS };
+}
+
+function calcLP(fatMes, pres, tipo, issA, icmsA, icmsCred, ipiA, ipiRecup, icmsSTPct, pisMono){
+  const basePresLP = fatMes * pres;
+  const irpj  = basePresLP * .15;
+  const adic  = Math.max(0,(basePresLP-20000)*.10);
+  const csll  = basePresLP * .09;
+  const basePisCof = fatMes * (1-(pisMono||0)/100);
+  const pis   = basePisCof * .0065;
+  const cof   = basePisCof * .03;
+  let iss=0, icms=0, ipi=0;
+  if(tipo==='servico'){
+    iss = fatMes * issA;
+  } else {
+    const baseIcms = fatMes * (1-(icmsSTPct||0)/100);
+    icms = Math.max(0, baseIcms*icmsA - icmsCred);
+  }
+  if(tipo==='industria' && !ipiRecup) ipi = fatMes * ipiA;
+  const total = irpj+adic+csll+pis+cof+iss+icms+ipi;
+  const baseIcmsV = fatMes*(1-(icmsSTPct||0)/100);
+  return { total, irpj, adic, csll, pis, cof, iss, icms, ipi,
+           ae: total/fatMes, baseIcms:baseIcmsV, basePisCof };
+}
+
+function calcEnc(folMes, plMes, rat, terc){
+  const inss  = folMes*.20;
+  const ratV  = folMes*rat;
+  const tercV = folMes*terc;
+  const insspl= plMes*.11;
+  const irrf  = plMes>5000 ? (plMes-5000)*.275 : 0;
+  return { total:inss+ratV+tercV+insspl+irrf, inss, ratV, tercV, insspl, irrf };
+}
+
+// ═══════════════════════════════════════════
+// HTML HELPERS
+// ═══════════════════════════════════════════
+const dlH = rows => rows.map(([l,v,cls])=>`<span${cls?' class="'+cls+'"':''}>${l}</span><span${cls?' class="'+cls+'"':''}>${v}</span>`).join('');
+const tbH = rows => rows.map(([l,v,cls])=>`<div class="tbkr${cls?' '+cls:''}" ><span>${l}</span><span>${v}</span></div>`).join('');
+function setWin(id,win){
+  const c = g(id);
+  c.classList.toggle('win',win); c.classList.toggle('lose',!win);
+  const o = c.querySelector('.wbdg'); if(o) o.remove();
+  if(win){ const b=document.createElement('div'); b.className='wbdg'; b.textContent='✅ MELHOR OPÇÃO'; c.appendChild(b); }
+}
+
+// ═══════════════════════════════════════════
+// MAIN CALC
+// ═══════════════════════════════════════════
+function calc(){
+  if(!validate()){
+    g('ph').classList.remove('hidden');
+    g('resc').classList.add('hidden');
+    return;
+  }
+
+  const varia  = g('chkv').checked;
+  const fatMes = varia ? 0 : gv('fat');
+  const rbt12  = getRBT12(fatMes);
+  const fatReal= varia ? rbt12/12 : fatMes;
+  if(fatReal<=0){
+    g('ph').classList.remove('hidden');
+    g('resc').classList.add('hidden');
+    return;
+  }
+
+  g('rbt12d').textContent = brl(rbt12);
+  const mult = parseInt(document.querySelector('input[name=per]:checked').value);
+
+  // Fator R
+  let axCalc = anexo, frV = null;
+  if(anexo===5){
+    const fm = gv('folha-fr'), fa = fm*12;
+    if(rbt12>0) frV = fa/rbt12;
+    g('frbox').style.display = 'block';
+    g('frval').textContent   = frV!==null ? (frV*100).toFixed(1)+'%' : '—';
+    if(frV!==null){
+      if(frV>=.28){ g('frmsg').textContent='✅ ≥ 28% → aplicando Anexo III'; axCalc=3; }
+      else          g('frmsg').textContent='⚠️ < 28% → mantendo Anexo V';
+    }
+  } else { g('frbox').style.display='none'; }
+
+  // Inputs
+  const tipo    = g('tipo').value;
+  const pres    = parseFloat(document.querySelector('input[name=pres]:checked').value)/100;
+  const issA    = (gv('iss')||5)/100;
+  const icmsA   = gv('icms')/100;
+  const icmsCred= gv('icms-cred');
+  const ipiA    = gv('ipi')/100;
+  const ipiRecup= g('chk-ipi-r').checked;
+  const folMes  = gv('fol'), plMes = gv('pl');
+  const rat     = (gv('rat') ||1)/100;
+  const terc    = (gv('terc')||5.8)/100;
+  const benef   = g('chk-benef').checked;
+  const icmsSTPct = gv('icms-st');   // sempre lê — impacta LP independente do toggle
+  const pisMono   = gv('pis-mono');
+  const nAnx  = 'Anexo '+ANEXO_NOME[axCalc-1];
+  const sufFR = frV!==null && frV>=.28 ? ' (via Fator R)' : '';
+
+  // Alertas
+  g('icms-warn').style.display = tipo!=='servico' && gv('icms')>20 ? 'block' : 'none';
+  g('fol-warn').style.display  = folMes > fatReal*.8 ? 'block' : 'none';
+
+  // Simples
+  const sRes       = calcSimples(rbt12, fatReal, axCalc, tipo, issA, icmsA);
+  const simplesDisp= sRes.erro !== 'acima_limite';
+  let s = sRes, benAdj = {impAdj:0,red:0,redICMS:0,redPIS:0}, sImpFinal = 0;
+  if(simplesDisp){
+    const icmsStAdj = benef ? icmsSTPct : 0;
+    const pisMonoAdj= benef ? pisMono   : 0;
+    benAdj     = ajusteSimples(s.imp, s.ae, axCalc, icmsStAdj, pisMonoAdj);
+    sImpFinal  = benef ? benAdj.impAdj : s.imp;
+  }
+
+  // LP — sempre calculado
+  const lp  = calcLP(fatReal, pres, tipo, issA, icmsA, icmsCred, ipiA, ipiRecup, icmsSTPct, pisMono);
+  const enc = calcEnc(folMes, plMes, rat, terc);
+
+  // Preview encargos
+  if(folMes>0||plMes>0){
+    g('enc-prev').style.display = 'block';
+    g('enc-tot-p').textContent  = brl(enc.total);
+    g('enc-det-p').textContent  = `INSS ${brl(enc.inss)} · RAT ${brl(enc.ratV)} · Terc ${brl(enc.tercV)} · PL ${brl(enc.insspl+enc.irrf)}`;
+  } else g('enc-prev').style.display = 'none';
+
+  // Totais período
+  const lpTot = (lp.total + enc.total)*mult;
+  const sTot  = simplesDisp ? (sImpFinal + enc.total)*mult : Infinity;
+  const sWins = simplesDisp && sTot<=lpTot;
+  const diff  = simplesDisp ? Math.abs(sTot-lpTot) : 0;
+  const diffPct = simplesDisp && Math.max(sTot,lpTot)>0 ? diff/Math.max(sTot,lpTot)*100 : 0;
+  const melhor  = !simplesDisp
+    ? 'Lucro Presumido (único regime disponível)'
+    : sWins ? `Simples Nacional — ${nAnx}${sufFR}` : 'Lucro Presumido';
+
+  // RENDER
+  g('ph').classList.add('hidden');
+  const rc = g('resc'); rc.classList.add('fd'); rc.classList.remove('hidden');
+  requestAnimationFrame(()=>rc.classList.remove('fd'));
+
+  // Banner
+  g('sv-reg').textContent = melhor;
+  if(!simplesDisp){
+    g('sv-big').textContent  = 'Simples indisponível';
+    g('sv-sub').textContent  = 'Apenas o Lucro Presumido está disponível para este faturamento';
+    g('pill-men').textContent= 'RBT12 > R$ 4,8M';
+    g('pill-pct').textContent= 'Simples Nacional fora do limite';
+    g('pill-base').textContent=`Base anual: ${brl(rbt12)}`;
+  } else {
+    g('sv-big').textContent  = brl(diff);
+    g('sv-sub').textContent  = mult===1 ? 'Economia mensal estimada' : 'Economia anual estimada';
+    g('pill-men').textContent= mult===12 ? `${brl(diff/12)}/mês` : `${brl(diff)}/mês`;
+    g('pill-pct').textContent= diffPct.toFixed(1)+'% de diferença';
+    g('pill-base').textContent=`Base anual: ${brl(rbt12)}`;
+  }
+
+  // Card Simples
+  if(!simplesDisp){
+    setWin('card-s',false);
+    const cs = g('card-s');
+    cs.style.opacity='0.4'; cs.style.borderColor='var(--danger)';
+    g('s-men').textContent='—'; g('s-anu').textContent='—';
+    g('s-aliq').textContent='—'; g('s-pct').textContent='—';
+    g('s-tbk').innerHTML=`
+      <div class="tbkr" style="color:var(--danger)"><span>⛔ Acima do limite</span><span>RBT12 > R$ 4,8M</span></div>
+      <div class="tbkr" style="color:var(--muted);font-size:.7rem"><span>Simples Nacional indisponível</span><span></span></div>`;
+    const ob=cs.querySelector('.wbdg'); if(ob) ob.remove();
+    setWin('card-lp',true);
+    const blp=g('card-lp').querySelector('.wbdg');
+    if(blp) blp.textContent='✅ ÚNICA OPÇÃO DISPONÍVEL';
+  } else {
+    g('card-s').style.opacity=''; g('card-s').style.borderColor='';
+    setWin('card-s',sWins); setWin('card-lp',!sWins);
+    g('s-men').textContent = brl(sImpFinal);
+    g('s-anu').textContent = brl(sImpFinal*12);
+    g('s-aliq').textContent= p2(s.ae);
+    g('s-pct').textContent = p2(sImpFinal/fatReal);
+    g('s-tbk').innerHTML   = tbH([
+      ['Faixa', s.faixa+'ª faixa'],
+      ['Alíq. nominal', p2(s.aN)],
+      ['Parcela deduzir', brl(s.ded)],
+      ...(s.aj?[['⚠️ Mín. legal', p2(AMIN[axCalc]),'adj']]:[]),
+      ...(s.sublimite?[
+        ['Simples s/ ICMS/ISS', brl(s.impSemTribOp),'adj'],
+        [s.tribOpLabel, brl(s.tribOp),'adj'],
+        ['Total consolidado', brl(s.imp),'adj']
+      ]:[]),
+      ...(benef&&benAdj.red>0?[['↓ Ajuste benefícios',`-${brl(benAdj.red)}`,'adj']]:[]),
+      ...(frV!==null?[[nAnx+sufFR,'aplicado']]:[])
+    ]);
+  }
+
+  // Card LP
+  g('lp-men').textContent = brl(lp.total);
+  g('lp-anu').textContent = brl(lp.total*12);
+  g('lp-aliq').textContent= p2(lp.ae);
+  g('lp-pct').textContent = p2(lp.total/fatReal);
+  const lpBaseIcmsPct = (1-icmsSTPct/100)*100;
+  const lpBaseMonoPct = (1-pisMono/100)*100;
+  g('lp-tbk').innerHTML = tbH([
+    ['IRPJ', brl(lp.irpj)],
+    ...(lp.adic>0?[['+ Adicional IRPJ', brl(lp.adic)]]:[]),
+    ['CSLL', brl(lp.csll)],
+    ...(pisMono>0?[['Base PIS/COF ('+lpBaseMonoPct.toFixed(0)+'% fat.)', brl(lp.basePisCof),'adj']]:[]),
+    ['PIS+COFINS', brl(lp.pis+lp.cof)],
+    ...(lp.iss>0?[['ISS', brl(lp.iss)]]:[]),
+    ...(lp.icms>0?[
+      ...(icmsSTPct>0?[['Base ICMS ('+lpBaseIcmsPct.toFixed(0)+'% fat.)', brl(lp.baseIcms),'adj']]:[]),
+      ['ICMS (líq.)', brl(lp.icms)]
+    ]:[]),
+    ...(lp.ipi>0?[['IPI', brl(lp.ipi)]]:[]),
+    ...(icmsSTPct>0||pisMono>0?[['↓ Base reduzida p/ benefícios','aplicado','adj']]:[])
+  ]);
+
+  // Carga total
+  if(enc.total>0){
+    g('ctot-block').style.display='grid';
+    g('st-men').textContent = simplesDisp ? brl(sTot/mult) : '—';
+    g('lt-men').textContent = brl(lpTot/mult);
+    g('st-anu').textContent = simplesDisp ? brl((sTot/mult)*12) : '—';
+    g('lt-anu').textContent = brl((lpTot/mult)*12);
+    g('eco-men').textContent= simplesDisp ? brl(diff/mult) : 'Apenas LP disponível';
+    g('eco-anu').textContent= simplesDisp ? brl((diff/mult)*12) : 'Apenas LP disponível';
+    g('enc-men').textContent= brl(enc.total);
+    g('enc-anu').textContent= brl(enc.total*12);
+  } else g('ctot-block').style.display='none';
+
+  // Insights + alertas de limite
+  const ins = [];
+  if(!simplesDisp){
+    ins.push(`⛔ <strong>Simples Nacional indisponível</strong> — RBT12 de ${brl(rbt12)} supera o limite de R$ 4,8M. Apenas o <strong>Lucro Presumido</strong> está disponível.`);
+  } else {
+    if(s.sublimite)
+      ins.push(`⚠️ <strong>Sublimite atingido (RBT12 > R$ 3,6M)</strong> — ICMS/ISS saiu do Simples e está sendo recolhido por fora (${brl(s.tribOp)}/mês). O cálculo já considera essa separação.`);
+    else if(rbt12>=ALERT_LIM)
+      ins.push(`🔴 <strong>Próximo ao limite do Simples Nacional</strong> (R$ 4,8M) — RBT12 atual: ${brl(rbt12)}. Planejamento urgente.`);
+    else if(rbt12>=ALERT_SUB)
+      ins.push(`🟡 <strong>Próximo ao sublimite do Simples</strong> (R$ 3,6M) — ao ultrapassá-lo, ICMS/ISS passarão a ser recolhidos por fora. RBT12 atual: ${brl(rbt12)}.`);
+    if(frV!==null && frV>=.28)
+      ins.push(`💡 Fator R em <strong>${(frV*100).toFixed(1)}%</strong> — empresa migra para <strong>Anexo III</strong>, reduzindo a alíquota do Simples.`);
+    if(frV!==null && frV<.28)
+      ins.push(`⚠️ Fator R em <strong>${(frV*100).toFixed(1)}%</strong> (abaixo de 28%) — permanece no Anexo V. Aumentar a folha pode mudar o cenário.`);
+    if(benef && benAdj.red>0)
+      ins.push(`🎯 Benefícios fiscais reduziram o Simples em <strong>${brl(benAdj.red)}/mês</strong> (ICMS-ST: ${brl(benAdj.redICMS)} · PIS/COFINS mono: ${brl(benAdj.redPIS)}).`);
+    if(enc.total>0 && !sWins)
+      ins.push('👥 Encargos trabalhistas combinados ao regime tornam o <strong>Lucro Presumido</strong> mais vantajoso.');
+    if(enc.total>0 && sWins)
+      ins.push('✅ Mesmo com encargos, o <strong>Simples Nacional</strong> permanece como melhor opção.');
+    if(icmsCred>0 && tipo!=='servico')
+      ins.push(`📉 Crédito de ICMS de <strong>${brl(icmsCred)}/mês</strong> reduziu a carga do Lucro Presumido.`);
+    if(s.aj)
+      ins.push(`ℹ️ Alíquota ajustada ao <strong>mínimo legal do ${nAnx}</strong> (${p2(AMIN[axCalc])}).`);
+    if(lp.adic>0)
+      ins.push(`⚡ <strong>Adicional de IRPJ</strong> incide no LP (base superior a R$ 240k/ano) — aumenta a carga.`);
+    if(!ins.length)
+      ins.push(`✅ <strong>${melhor}</strong> é a opção mais econômica — economia de <strong>${brl(diff)}</strong> no período.`);
+  }
+  g('ins-wrap').innerHTML = ins.map(i=>`<div class="ins">${i}</div>`).join('');
+
+  // Memória de cálculo
+  g('det-s').innerHTML = !simplesDisp
+    ? '<span style="color:var(--danger);grid-column:1/-1">⛔ Simples Nacional indisponível — RBT12 acima de R$ 4,8M</span>'
+    : dlH([
+        ['Faturamento mensal', brl(fatReal)],
+        ['RBT12', brl(rbt12)],
+        ['Faixa', s.faixa+'ª faixa'],
+        ['Alíquota nominal', p2(s.aN)],
+        ['Parcela a deduzir', brl(s.ded)],
+        ['Fórmula','(RBT12×aliq−ded)/RBT12'],
+        ['Alíquota efetiva', p2(s.ae)],
+        ...(s.aj?[['Mín. legal aplicado', p2(AMIN[axCalc]),'dladj']]:[]),
+        ...(s.sublimite?[
+          ['⚠️ Sublimite atingido','RBT12 > R$ 3,6M'],
+          ['Simples s/ ICMS/ISS', brl(s.impSemTribOp)],
+          [s.tribOpLabel, brl(s.tribOp),'dladj'],
+          ['Total consolidado', brl(s.imp),'dladj']
+        ]:[]),
+        ['Imposto mensal', brl(s.imp)],
+        ...(benef&&benAdj.red>0?[
+          ['Redução benefícios',`-${brl(benAdj.red)}`,'dladj'],
+          ['Imposto ajustado', brl(sImpFinal),'dladj']
+        ]:[]),
+        ['Imposto anual', brl(sImpFinal*12)],
+        ...(frV!==null?[['Fator R',(frV*100).toFixed(2)+'%'],['Anexo',nAnx+sufFR]]:[])
+      ]);
+
+  g('det-benef').innerHTML = benef ? dlH([
+    ['% fat. ICMS-ST', icmsSTPct.toFixed(2)+'%'],
+    ['Frac. ICMS no anexo', p2(COMP_ICMS_ISS[axCalc][0]||0)],
+    ['Redução ICMS-ST', brl(benAdj.redICMS)],
+    ['% fat. PIS/COFINS mono', pisMono.toFixed(2)+'%'],
+    ['Frac. PIS/COF no anexo', p2(PIS_COF_PCT[axCalc]||0)],
+    ['Redução PIS/COFINS', brl(benAdj.redPIS)],
+    ['Redução total', brl(benAdj.red),'dladj']
+  ]) : '<span style="color:var(--muted);grid-column:1/-1">Benefícios fiscais não ativados</span>';
+
+  g('det-lp').innerHTML = dlH([
+    ['Faturamento mensal', brl(fatReal)],
+    ['Presunção', (pres*100)+'%'],
+    ['Base IRPJ/CSLL', brl(fatReal*pres)],
+    ['IRPJ (15%)', brl(lp.irpj)],
+    ['Adicional IRPJ (10%)', brl(lp.adic)],
+    ['CSLL (9%)', brl(lp.csll)],
+    ...(pisMono>0?[['Base PIS/COFINS (c/ mono)', brl(lp.basePisCof),'dladj']]:[]),
+    ['PIS (0,65%)', brl(lp.pis)],
+    ['COFINS (3%)', brl(lp.cof)],
+    ...(lp.iss>0?[['ISS', brl(lp.iss)]]:[]),
+    ...(lp.icms>0?[
+      ...(icmsSTPct>0?[['Base ICMS (c/ ST)', brl(lp.baseIcms),'dladj']]:[]),
+      ['ICMS débito', brl(lp.baseIcms*icmsA)],
+      ['ICMS crédito/mês', brl(icmsCred)],
+      ['ICMS líquido', brl(lp.icms)]
+    ]:[]),
+    ...(lp.ipi>0?[['IPI', brl(lp.ipi)]]:[]),
+    ['Total mensal', brl(lp.total)],
+    ['Total anual', brl(lp.total*12)]
+  ]);
+
+  g('det-enc').innerHTML = enc.total>0 ? dlH([
+    ['Folha funcionários/mês', brl(folMes)],
+    ['INSS patronal (20%)', brl(enc.inss)],
+    ['RAT ('+(rat*100).toFixed(1)+'%)', brl(enc.ratV)],
+    ['Terceiros ('+(terc*100).toFixed(1)+'%)', brl(enc.tercV)],
+    ['Pró-labore', brl(plMes)],
+    ['INSS pró-labore (11%)', brl(enc.insspl)],
+    ['IRRF pró-labore', brl(enc.irrf)],
+    ['Total/mês', brl(enc.total)],
+    ['Total/ano', brl(enc.total*12)]
+  ]) : '<span style="color:var(--muted);grid-column:1/-1">Nenhum dado de folha informado</span>';
+}
+</script>
+</body>
+</html>
